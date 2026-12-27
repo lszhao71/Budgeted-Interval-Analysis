@@ -1,0 +1,44 @@
+\section{Exact selection after a change of map}
+\label{sec:suffix}
+The proof of Theorem~\ref{thm:gain} uses the shared matrix twice. It makes all histories propagate uncertainty in the same way, and it makes each retained sign contribute a fixed displacement to the final center. A program may violate both properties at one step but satisfy them throughout a long suffix. This section shows that only the earlier decisions require a search.
+
+\subsection{A suffix with arbitrary incoming boxes}
+Allow either arm of step $i$ to use its own matrix $A_i^+$ or $A_i^-$. Let $j$ be the last step at which the two matrices differ. Every later step follows Equation~\eqref{eq:state}. For a fixed choice of retained prefix branches $R\subseteq\{1,\ldots,j\}$, let $\mathcal B_R$ be the boxes just after step $j$. They may have different centers and radii. Write $L$ for the retained indices strictly after $j$.
+
+\begin{theorem}[Exact suffix gains]\label{thm:suffix}
+For every fixed prefix choice $R$ and suffix choice $L$,
+\begin{equation}
+ U(R\cup L)=U(R)-\sum_{i\in L}g_i ,
+ \label{eq:suffix}
+\end{equation}
+where the gains use only the shared matrices after $j$. Here $U(R)$ is the final bound with all suffix branches merged.
+\end{theorem}
+
+\begin{proof}
+For one incoming box $B=(m,r)$, the part of its final upper bound due to the incoming state is
+\[
+ h(B)=c\T P_jm+|c|\T Q_jr.
+\]
+Applying the center and radius recurrences from the proof of Theorem~\ref{thm:gain} to the remaining steps gives
+\begin{align*}
+ U(R\cup L)={}&\max_{B\in\mathcal B_R} h(B)\\
+ &+\sum_{i\in L}|c\T P_i d_i|
+ +\sum_{\substack{i>j\\ i\notin L}} |c|\T Q_i|d_i|.
+\end{align*}
+Every suffix sign sequence is feasible from every incoming box. Thus the two sums have the same value for every incoming history, even if $h(B)$ varies. Subtracting the value for $L=\varnothing$ cancels the maximum and yields Equation~\eqref{eq:suffix}.
+\end{proof}
+
+\subsection{Searching only the prefix}
+Sort the suffix branches once by decreasing gain. For each feasible size $r$ of the prefix choice, enumerate the $r$-element subsets of $\{1,\ldots,j\}$. Complete each subset with the first $k-r$ branches of the sorted suffix. By Theorem~\ref{thm:suffix}, every other completion of that size has a bound at least as large. Compare the completed candidates and return the one with the smallest bound.
+
+This procedure considers exactly
+\begin{equation}
+ N(n,j,k)=\sum_{r=\max(0,k-n+j)}^{\min(j,k)}
+              \binom{j}{r}
+ \label{eq:count}
+\end{equation}
+candidates. It suffices to consider sets of size exactly $k$. Keeping an extra branch only splits a box into subsets of the original box. Both affine transfer and interval join are monotone under inclusion, so the final bound cannot increase.
+
+For example, with eight branches, $j=2$ and $k=2$, we need only four candidates. We can keep both early branches, either one with the best suffix branch, or the two best suffix branches together. Exhaustive search considers 28 pairs. In the other extreme, if the final branch has different matrices, the suffix is empty and Equation~\eqref{eq:count} reduces to $\binom nk$.
+
+The implementation evaluates each completed set with the same forward interpreter used for exhaustive search. It does not cache prefix states. The candidate count isolates the saving from the selection rule even when different candidates have different forward costs. The procedure also works with multiple exceptional steps if $j$ denotes the last one. The experiments below change only one step per program.

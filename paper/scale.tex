@@ -1,0 +1,32 @@
+\section{Cost of branch selection}
+\label{sec:time}
+The exhaustive checks use short programs so that every path can be evaluated. A separate experiment measures how the cost of ranking grows when paths can no longer be enumerated. We compare Backward with Singleton because the two compute identical gains under the assumptions of Theorem~\ref{thm:gain}. Matching the entire gain vector checks that the timing comparison holds precision fixed.
+
+\subsection{Protocol}
+We generated nine paired P and S sequences of length 256 using seed 4211. From each sequence we took prefixes of length 8, 16, 32, 64, 128, and 256, giving 108 inputs. The dimension remained two and the budget was $k=2$. Prefixes of the same sequence share their earlier decisions. These measurements describe the effect of increasing length on a fixed set of sequences.
+
+We measured elapsed time with the monotonic high-resolution clock in CPython 3.9.6 on macOS 27.0 (arm64). All runs used a single process. We warmed both selectors on a 32-branch prefix and alternated their order across the nine trials. Timing includes scoring, tie breaking, and sorting. Singleton includes the unpartitioned run and a fresh forward pass for each branch. We timed the subsequent partitioned forward pass separately and excluded input generation and file access.
+
+For each input we timed one complete Singleton selection and averaged $2048/n$ consecutive Backward selections to reduce timer noise. For the final forward pass we averaged $512/n$ calls. We report the median of the nine per-input measurements for each family and length. The raw timings and quartiles accompany the paper.
+
+\input{speed}
+\subsection{Selection and propagation costs}
+Both selectors agreed on all gains and on the two retained indices for all 108 inputs. We also checked that the selected gains summed to the observed decrease in the forward bound. Figure~\ref{fig:cost} shows the time trends for S. Table~\ref{tab:time} reports both families.
+
+\begin{table}[t]
+\caption{Median time in milliseconds across nine inputs per cell. B and S denote Backward and Singleton selection. F is the separate forward pass with the same selected pair.}
+\label{tab:time}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}r@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Signed permutations}&\multicolumn{3}{c}{Coordinate mixing}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$n$ & B & S & F & B & S & F\\
+\midrule
+\input{times}
+\end{tabular*}
+\end{table}
+
+For coordinate mixing, increasing the program length by a factor of 32 raised median Backward time from 10.4 to 342.6 microseconds, a factor of about 33. Singleton time rose from 0.178 to 178.8 milliseconds, a factor of about 1,006. This pattern agrees with one backward scan plus sorting versus repeated scans of the whole program. It does not establish an asymptotic rate from measurements alone.
+
+At 256 branches in S, the ratio of median selection times was about $522$ to one. That ratio applies only to selection. The subsequent forward pass took 1.73 milliseconds, about five times the cost of Backward. In other words, once selection becomes cheap, propagation accounts for most of the remaining time. An implementation that reuses prefix states across Singleton trials could also narrow the measured gap.

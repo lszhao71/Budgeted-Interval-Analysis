@@ -1,0 +1,52 @@
+\subsection{Measuring interactions across all pairs}
+To distinguish a misestimated individual gain from a genuine interaction, define the observed gain $G(S)=\emptysetU-U(S)$ and the residual
+\[
+ I(a,b)=G(\{a,b\})-G(\{a\})-G(\{b\}).
+\]
+A positive residual means the two decisions help more together than their individual gains predict. A negative value means the gains overlap. In \texttt{D005}, the residuals for $\{1,2\}$ and $\{1,3\}$ are $-8$ and $+44$, respectively.
+
+We computed $I$ for all 28 pairs in each D program. Table~\ref{tab:residual} separates pairs by their position relative to the changed step $j$. At least one residual was nonzero in 89 of the 200 programs. Of the 435 nonzero residuals, 265 came from pairs strictly before $j$. Thus checking only pairs containing the changed step would miss most observed interactions. By contrast, every pair with at least one branch strictly after $j$ had zero residual, as Equation~\eqref{eq:suffix} predicts.
+
+\begin{table}[t]
+\caption{Signs of the pair residuals in D. For $a<b$, the location of the later member $b$ determines the row.}
+\label{tab:residual}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Position & $I<0$ & $I=0$ & $I>0$ & Pairs\\
+\midrule
+Both before ($b<j$) & 212 & 1,347 & 53 & 1,612\\
+Includes $j$ ($b=j$) & 63 & 630 & 107 & 800\\
+Later member after ($b>j$) & 0 & 3,188 & 0 & 3,188\\
+\midrule
+Total & 275 & 5,165 & 160 & 5,600\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Recomputing gains after each choice}
+A natural response is to update the ranking after each selection. Starting with $S=\varnothing$, Greedy chooses the index $i\notin S$ that minimizes $U(S\cup\{i\})$, breaking ties by the smaller index. This rule has access to the current marginal gain of every remaining choice. For a budget of two it considers eight singletons and seven extensions of the first choice.
+
+Greedy recovered the optimum on \texttt{D005}, selecting branch 3 after branch 1. Across D, it improved the number of optimal pairs from 168 for Singleton to 196. The four remaining failures matter because they show a limitation that remeasurement alone cannot remove.
+
+In \texttt{D016}, $j=2$ and the unpartitioned bound is 110. Neither branch 1 nor 2 reduces the bound on its own. Greedy selects branch 4, which lowers it to 98, and then branch 8, reaching 92. Retaining branches 1 and 2 together yields 82. Once branch 4 has been selected, the budget precludes this pair. The prefix search of Section~\ref{sec:suffix} evaluates all four possible prefix choices in this example and recovers the optimum.
+
+\begin{table}[t]
+\caption{Search on 200 programs in D at each budget. Hits count optimal bounds. Candidate counts include completed sets evaluated by each exact method.}
+\label{tab:search}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}r@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Optimal hits}&\multicolumn{2}{c}{Candidates}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$k$ & Greedy & Prefix & Prefix & Exhaustive\\
+\midrule
+1 & 200 & 200 & 1,173 & 1,600\\
+2 & 196 & 200 & 3,335 & 5,600\\
+3 & 191 & 200 & 5,955 & 11,200\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{How much search remains?}
+The prefix search found the best bound in every test on D. In total, it evaluated 10,463 of the 18,400 candidate sets, a reduction of 43.1\% (Table~\ref{tab:search}). The reduction was largest at $k=3$, where a single ranking of the suffix replaced many alternative completions of each prefix. Savings depend on the position of $j$. When $j=8$, the suffix is empty. The count reduction does not imply the same percentage reduction in elapsed time.

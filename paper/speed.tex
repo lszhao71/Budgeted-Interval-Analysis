@@ -1,0 +1,16 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.12cm,y=.86cm,font=\footnotesize]
+\node[anchor=west,ink] at (-.8,4.73){Median elapsed time (ms)};
+\foreach \lev/\val in {0/0.01,1/0.1,2/1,3/10,4/100}{
+\draw[gray!35](0,\lev)--(5,\lev);
+\node[left,slate] at (0,\lev){\val};}
+\foreach \lx/\sz in {0/8,1/16,2/32,3/64,4/128,5/256}{
+\node[below] at (\lx,-.11){\sz};}
+\node[ink]at(2.5,-.88){Number of branches};
+\input{points}
+\end{tikzpicture}
+\caption{Selection time and the separate forward pass on S inputs at $k=2$. Each horizontal step doubles program length. Each vertical step represents a tenfold increase in time.}
+\Description{On coordinate mixing programs, the median time for Singleton rises from 0.178 to 178.8 milliseconds. Backward rises from 0.0104 to 0.343 milliseconds.}
+\label{fig:cost}
+\end{figure}

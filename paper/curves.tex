@@ -1,0 +1,29 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,x=.99cm,y=.016cm]
+\foreach \offset/\groupname/\start/\a/\b/\cc/\dd/\e/\f/\g/\h/\ii in
+{0/P: Signed permutations/45/51/65/86/61/80/103/97/150/183,4.17/S: Coordinate mixing/17/19/22/27/22/32/53/38/69/104}{
+\begin{scope}[xshift=\offset cm]
+\node[ink] at (1.5,235){\groupname};
+\foreach \j in {0,50,100,150,200}{
+\draw[gray!40](0,\j)--(3.1,\j);\node[left,slate] at (0,\j){\j};}
+\foreach \x in {0,1,2,3}\node[below] at (\x,0){$\x$};
+\draw[slate,dashed,thick](0,\start)--(1,\a)--(2,\b)--(3,\cc);
+\draw[loss,thick](0,\start)--(1,\dd)--(2,\e)--(3,\f);
+\foreach \x/\y in {1/\dd,2/\e,3/\f}
+\fill[loss] (\x,\y)++(-1.1pt,-1.1pt) rectangle ++(2.2pt,2.2pt);
+\draw[gain,thick](0,\start)--(1,\g)--(2,\h)--(3,\ii);
+\foreach \x/\y in {0/\start,1/\g,2/\h,3/\ii}{
+\fill[gain](\x,\y)circle(1.5pt);
+\node[above,gain,inner sep=1.6pt,fill=white] at(\x,\y+10){\y};}
+\end{scope}}
+\draw[gain,thick](-.2,-52)--(.3,-52) node[right,ink]{Backward};
+\fill[gain](.05,-52)circle(1.5pt);
+\draw[loss,thick](2.8,-52)--(3.3,-52)node[right,ink]{Local};
+\fill[loss](3.05,-52)++(-1.1pt,-1.1pt)rectangle ++(2.2pt,2.2pt);
+\draw[slate,thick,dashed](5.1,-52)--(5.6,-52)node[right,ink]{Recent};
+\end{tikzpicture}
+\caption{Assertions proved out of 200 per family as the branch budget $k$ increases from 0 to 3, with $T=\lfloor1.25M\rfloor$. Singleton and Exhaustive coincide with Backward in both families.}
+\Description{Backward proves 45, 97, 150 and 183 assertions in P and 17, 38, 69 and 104 in S. Local and Recent prove fewer at every positive budget.}
+\label{fig:budget}
+\end{figure}

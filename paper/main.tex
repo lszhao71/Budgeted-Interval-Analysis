@@ -1,0 +1,256 @@
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{tikz}
+\settopmatter{printfolios=true,printacmref=false}
+\definecolor{ink}{HTML}{142E45}
+\definecolor{gain}{HTML}{006E67}
+\definecolor{loss}{HTML}{AC431D}
+\definecolor{slate}{HTML}{526578}
+\newcommand{\T}{^{\top}}
+\newcommand{\emptysetU}{U(\varnothing)}
+\newcommand{\repository}{\href{https://github.com/lszhao71/Budgeted-Interval-Analysis}{\texttt{github.com/lszhao71/Budgeted-Interval-Analysis}}}
+\begin{document}
+\setlength{\emergencystretch}{1.2em}
+\title[Optimal Branch Selection for Interval Analysis]{Which Branches Should an Interval Analyzer Keep Separate?}
+\subtitle{Optimal Branch Selection for a Class of Affine Programs}
+% Replace this line with your name and student ID before submission.
+\author{Anonymous}
+\renewcommand{\shortauthors}{Anonymous}
+\begin{abstract}
+An interval analyzer can preserve correlations by keeping the outcomes of a branch separate. If it can remember only $k$ decisions, which ones should it retain? We study loop-free integer programs with independent binary choices and a single linear assertion. When both arms of each branch share a linear map, the reduction in the final upper bound is additive over retained decisions. One backward pass computes all gains. Selecting the $k$ largest matched exhaustive search on 400 synthetic programs at three budgets. With two decisions and 25\% slack, this rule proved 219 assertions, compared with 112 for a local rule. On longer programs, the same pass reproduced the scores of repeated forward trials at a lower cost. With different maps, gains can interact. Additivity still holds after the last branch with different maps. Searching only the prefix recovered the optimum in all 600 tests on 200 modified programs while evaluating 43.1\% fewer candidates.
+\end{abstract}
+\keywords{abstract interpretation, interval analysis, trace partitioning, path sensitivity, affine programs}
+\maketitle
+
+
+\section{Introduction}
+Interval analysis tracks a lower and an upper bound for each variable. When two paths meet, the analyzer can replace their states with a single enclosing box. This join saves space but may combine values that no execution can produce. Trace partitioning lets the analyzer postpone the join by keeping separate states for different execution histories~\cite{esop,rival}. The cost depends on how many decisions it remembers.
+
+Consider two independent signs $s_1,s_2\in\{-1,+1\}$. Each line below assigns both coordinates simultaneously.
+\begin{align*}
+ (x,y)&\gets s_1(4,3)\\
+ (x,y)&\gets (x,-y)+s_2(1,-1)\\
+ &\text{assert}\quad x+y\le 3.
+\end{align*}
+The final sum is $s_1$, so the assertion holds. If the analyzer joins both branches, it infers $x\in[-5,5]$ and $y\in[-4,4]$. The resulting upper bound of 9 includes the unreachable corner $(5,4)$.
+
+\input{boxes}
+With space for one decision, retaining the most recent branch seems plausible. Its two increments cancel in the sum, whereas the components of the first increment have the same sign. Yet retaining the second branch gives an upper bound of 7. Retaining the first gives 3 and proves the assertion (Figure~\ref{fig:boxes}). The intervening negation of $y$ reverses the importance of the two decisions.
+
+We ask when the effect of every join on a final assertion can be computed without searching over subsets of branches. For a restricted affine model, we derive a closed form for the loss due to each join. The formula yields both an optimal selection for a given budget and the minimum budget needed to prove an assertion. We then change one branch in each of 200 matched variants to test where the argument breaks down.
+
+\paragraph{Contributions.}
+We establish a condition under which a single ranking solves the selection problem. We then show how to use the same ranking for the suffix of a more general program, even when incoming states have different widths. Finally, we compare both algorithms with exhaustive search, measure the cost of ranking on longer inputs, and identify when scoring decisions in isolation fails.
+
+\section{Problem formulation}
+\label{sec:model}
+Let $x_i\in\mathbb Z^d$ denote the state after step $i$, with $x_0=0$. A program has $n$ sequential binary branches of the form
+\begin{equation}
+ x_i=A_i x_{i-1}+s_i d_i,\qquad s_i\in\{-1,+1\}.
+ \label{eq:state}
+\end{equation}
+The matrix $A_i$ and offset $d_i$ have integer entries. Both arms use the same $A_i$ and opposite offsets. All sign sequences are feasible. We use mathematical integers and simultaneous assignments. Adding a common translation to both arms shifts all final boxes equally and leaves the ranking unchanged.
+
+The final assertion is $c\T x_n\le T$. Each abstract state is a box $[m-r,m+r]$ with center $m$ and componentwise radius $r$. Write $S$ for the set of branch indices to retain. At each $i\in S$, the analyzer keeps both successors of every incoming box separate until the end. At each $i\notin S$, it joins the two successors of each incoming box independently, preserving earlier distinctions.
+
+Let $U(S)$ be the maximum of $c\T x$ over all final boxes. Our objective is
+\begin{equation}
+ \min_{S\subseteq\{1,\ldots,n\},\ |S|\le k} U(S).
+ \label{eq:opt}
+\end{equation}
+The budget counts retained decisions. At most $2^k$ histories survive at any program point after the designated joins. Two choices with the same budget may have different running times if one starts tracking histories earlier. A bound $U(S)\le T$ proves the assertion. A larger bound leaves it unresolved.
+
+\section{Optimal branch selection}
+\subsection{How much does a join cost?}
+Absolute values of matrices and vectors are entrywise. For each branch $i$, define the two suffix products
+\[
+ P_i=A_n\cdots A_{i+1},\qquad Q_i=|A_n|\cdots |A_{i+1}|,
+\]
+with $P_n=Q_n=I$. The signed product $P_i$ propagates a center displacement. The product $Q_i$ propagates a radius through successive interval operations. Cancellation can make an entry of $|P_i|$ strictly smaller than its counterpart in $Q_i$.
+
+\begin{theorem}[Additive gains]\label{thm:gain}
+For the analysis in Section~\ref{sec:model}, define
+\begin{equation}
+ g_i=|c|\T Q_i|d_i|-|c\T P_i d_i|.\label{eq:gain}
+\end{equation}
+Each $g_i$ is nonnegative, and for every retained set $S$,
+\begin{equation}
+ U(S)=\emptysetU-\sum_{i\in S}g_i.\label{eq:add}
+\end{equation}
+Consequently, any $k$ indices with the largest gains solve~\eqref{eq:opt} for $0\le k\le n$.
+\end{theorem}
+
+\begin{proof}
+The smallest box enclosing the image of $[m-r,m+r]$ under $A_i$ has center $A_i m$ and radius $|A_i|r$. Each row attains its extrema by choosing the appropriate endpoint of every input interval. Retaining branch $i$ adds $s_i d_i$ to the center of each successor and leaves its radius unchanged. Joining the arms instead yields center $A_i m$ and radius $|A_i|r+|d_i|$. Both operations enclose all concrete successors, so induction from the initial singleton establishes soundness.
+
+Expanding these recurrences gives the final center and radius for each retained sign history:
+\[
+ m_n=\sum_{i\in S}s_i P_i d_i,\qquad
+ r_n=\sum_{i\notin S}Q_i|d_i|.
+\]
+Every history has the same radius. The upper bound for one box is $c\T m_n+|c|\T r_n$. We may choose each retained sign independently to maximize its term in the center. Thus
+\begin{equation}
+ U(S)=\sum_{i\in S}|c\T P_i d_i|+\sum_{i\notin S}|c|\T Q_i|d_i|.\label{eq:bound}
+\end{equation}
+The triangle inequality gives $|c\T P_i d_i|\le |c|\T Q_i|d_i|$. Subtracting~\eqref{eq:bound} from the bound for $S=\varnothing$ proves~\eqref{eq:add}. Exchanging a selected index for an unselected one with a larger gain strictly improves the bound. Adding further indices cannot worsen it.
+\end{proof}
+
+\subsection{Computing the gains}
+We need only two vectors to evaluate~\eqref{eq:gain}. Immediately before scoring branch $i$, they are $w=P_i\T c$ and $z=Q_i\T |c|$. Starting at the assertion, propagate $w$ through signed coefficients and $z$ through their magnitudes. The difference between their contributions measures the cancellation that a join would lose.
+
+\begin{center}
+\begin{tabular*}{\columnwidth}{@{}r@{\hspace{1em}}l@{\extracolsep{\fill}}l@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{Algorithm 1.} Select branches for a budget $k$}\\
+\midrule
+1 & $w\gets c,\quad z\gets |c|$ &\\
+2 & \textbf{for} $i=n,n-1,\ldots,1$ \textbf{do} &\\
+3 & \quad $g_i\gets z\T |d_i|-|w\T d_i|$ &\\
+4 & \quad $w\gets A_i\T w,\quad z\gets |A_i|\T z$ &\\
+5 & \textbf{return} the $k$ indices with the largest $g_i$ &\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+For dense matrices, scoring and sorting take $O(nd^2+n\log n)$ arithmetic operations and $O(d+n)$ auxiliary space. A separate forward run for each singleton yields identical scores in $O(n^2d^2)$ operations. These costs cover selection. An explicit forward analysis after selection can still require $O(2^knd^2)$ operations.
+
+In Figure~\ref{fig:boxes}, the negation of $y$ gives $w=(1,-1)\T$ and $z=(1,1)\T$ at the first branch. Its gain is $7-|4-3|=6$, compared with $2-|1-1|=2$ at the second. Using the final coefficients locally would assign the first branch a gain of $7-|4+3|=0$.
+
+\subsection{Minimum budget and direct verification}
+With all branches retained, every final box is a point. Equation~\eqref{eq:bound} therefore gives the exact concrete maximum
+\[
+ M=\sum_{i=1}^{n}|c\T P_i d_i|.
+\]
+For a program known to satisfy the model, computing $M$ directly is simpler if the only goal is to decide this assertion. The selection problem asks how precisely an interval analyzer can represent the result under a fixed limit on the histories it retains.
+
+Write $g_{(1)}\ge\cdots\ge g_{(n)}$ for the sorted gains. If $M\le T<\emptysetU$, the minimum sufficient budget is
+\[
+ k_{\min}=\min\left\{j:\sum_{i=1}^{j}g_{(i)}\ge \emptysetU-T\right\}.
+\]
+No other set of $j$ branches can reduce the bound further. If $T\ge\emptysetU$, zero decisions suffice. If $T<M$, some concrete execution violates the assertion. In Figure~\ref{fig:boxes}, tightening $T$ from 3 to 2 raises the required reduction from 6 to 7 and the minimum budget from one to two.
+
+\input{suffix}
+\section{Experimental design}
+We test whether the gains predict the bounds obtained by a separate interval interpreter, how often a tighter bound proves an assertion, and what changes when one branch violates the shared-matrix assumption. Appendix~\ref{app:min} checks the minimum budget for each assertion. We measure ranking costs separately on longer programs (Section~\ref{sec:time}).
+
+\subsection{Matched synthetic programs}
+With seed 2601, we generated 200 triples of eight-branch programs. Each starts at $(0,0)$ and ends with a query about $x+y$. The entries of each $d_i$ are independent uniform integers from $-9$ to $9$. The three variants in a triple share the same offsets.
+
+\paragraph{P: Signed permutations.}
+Each step either preserves or swaps the two coordinates with equal probability, then independently assigns each output coordinate a random sign. This family isolates the effect of changes in sign and coordinate order.
+
+\paragraph{S: Coordinate mixing.}
+Starting from P, at each step with probability $1/3$ we choose one of the two zero entries uniformly and replace it with a random sign in both arms. One input coordinate can now influence both outputs. We keep the sample even when all eight matrices remain unchanged.
+
+\paragraph{D: Different linear maps.}
+Starting from S, we choose a step $j$ uniformly from 2 through 8 and replace its common matrix by $A_j+E$ and $A_j-E$ in the two arms. Matrix $E$ has a single random sign at a uniformly chosen position and zeros elsewhere. For ranking only, Algorithm~1 uses the mean of the two matrices. The forward interpreter uses the actual matrix of each arm. Approximate ranking can reduce precision, but both successor sets remain covered.
+
+\subsection{Baselines and measurements}
+We compare five methods at $k\in\{1,2,3\}$. \emph{Recent} selects the last $k$ branches. \emph{Local} scores each branch by $|c|\T|d_i|-|c\T d_i|$, ignoring all later steps. \emph{Backward} uses Algorithm~1. \emph{Singleton} measures $\emptysetU-U(\{i\})$ by a separate trial for each branch and ranks the measurements. Ties favor smaller indices. \emph{Exhaustive} evaluates all size-$k$ subsets and takes the smallest bound. We also report the unpartitioned result at $k=0$.
+
+A concrete interpreter computes $M$ by enumerating all 256 paths per program. A separate interval interpreter computes the extrema of each affine update from interval endpoints and joins boxes coordinate by coordinate. It never calls the gain formula. Each program has $8+28+56=92$ candidate sets across the three budgets. We check that every upper bound covers $M$ and that full partitioning recovers it exactly.
+
+To check the implementation, we compare the formula with the forward result for every candidate set in P and S. A separate unit test applies all 625 matrices with entries in $\{-2,-1,0,1,2\}$ to one fixed integer box and compares the computed endpoints with the extrema obtained by enumerating its points.
+
+An \emph{optimal hit} occurs when the chosen subset matches the smallest bound, including ties. A \emph{proof} occurs when the bound is at most $T$. We set $T=\lfloor1.25M\rfloor$ and repeat the comparison with $T=\lfloor1.10M\rfloor$ and $T=M$. All observed maxima are positive. These thresholds produce true assertions with controlled slack and play no role in branch selection.
+
+\section{Results}
+\input{curves}
+\subsection{Checking the decomposition}
+Across families P and S, the gain predicted by Equation~\eqref{eq:add} equaled the measured reduction for all 36,800 candidate sets. Backward and Singleton attained the exhaustive optimum in all 1,200 program--budget combinations. Across all three families, none of the 55,200 candidate bounds fell below the concrete maximum. Retaining every decision reproduced that maximum in all 600 programs. These checks test the implementation independently of the proof.
+
+\subsection{From tighter bounds to more proofs}
+Figure~\ref{fig:budget} shows how many of the 400 assertions in P and S the analyzer proved. With no partitioning it proved 62. With two retained branches, Recent proved 87, Local proved 112, and Backward proved 219. The difference between Backward and Local was 107 proofs, or 26.75 percentage points. Exhaustive search left the same 181 assertions unresolved as Backward. On these instances, no alternative choice of two branches would have sufficed.
+
+The difference between optimal selection and successful verification is particularly visible in S. At $k=2$, Backward found the tightest available bound in all 200 programs but proved only 69 assertions. A single offset can affect both coordinates after a mixing step. If the analyzer merges that offset, later operations can amplify the excess width. Even the best two retained branches may leave substantial uncertainty from the remaining six.
+
+The same ranking yields fewer proofs at tighter thresholds. At $k=2$ and $T=\lfloor1.10M\rfloor$, Backward proved 137 assertions across P and S, compared with 33 for Local. At $T=M$, those counts fell to 55 and 5. Table~\ref{tab:counts} reports the breakdown by family and budget.
+
+\begin{table}[t]
+\caption{Results on D, where one branch has different linear maps. Each entry gives optimal hits / assertions proved out of 200. The threshold is $\lfloor1.25M\rfloor$.}
+\label{tab:stress}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}c@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$k$ & Recent & Local & Backward & Singleton & Exhaustive\\
+\midrule
+1 & 4 / 17 & 54 / 30 & 163 / 39 & 200 / 44 & 200 / 44\\
+2 & 0 / 20 & 15 / 35 & 149 / 65 & 168 / 67 & 200 / 69\\
+3 & 3 / 26 & 12 / 52 & 148 / 104 & 150 / 100 & 200 / 107\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\subsection{Changing one linear map}
+In D, Backward selected an optimal single branch for 163 of 200 programs (81.5\%). Of the 37 misses, only five prevented a proof that the best single branch would have enabled. In the other 32 cases the choice changed the upper bound without affecting the verdict.
+
+At $k=2$, measuring individual gains directly raised the number of hits from 149 to 168. It still missed the optimum on 32 programs. Section~\ref{sec:failure} examines why even accurate scores can fail.
+
+The two metrics can even favor different methods. At $k=3$, Singleton attained the optimum on two more programs than Backward but proved four fewer assertions (Table~\ref{tab:stress}). A small deviation from the optimal bound can matter more than a large one if the smaller deviation crosses the threshold.
+
+\input{scale}
+\section{Why individual gains can mislead}
+\label{sec:failure}
+\subsection{A reversal in the ranking of pairs}
+Program \texttt{D005} illustrates a failure that persists even if we replace backward estimates with measured gains. Only branch 3 has different linear maps. Its two possible updates are
+\[
+ (x,y)\gets (2x-1,y-7)\quad\text{or}\quad (x,y)\gets (1,y+7).
+\]
+The first arm doubles the incoming $x$ coordinate, while the second discards it. Uncertainty introduced before this branch now reaches the assertion with different magnitudes in different histories.
+
+The concrete maximum is 73 and the unpartitioned bound is 227. Retaining branch 1, 2, or 3 alone gives bounds of 173, 201, or 213. Their respective gains are 54, 26, and 14. No other branch gains more than 10 in isolation. With a budget of two, Singleton therefore selects branches 1 and 2.
+
+\begin{table}[h]
+\caption{Two choices in \texttt{D005}. Adding the individual gains predicts the wrong ordering of the pairs.}
+\label{tab:pairs}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrr@{}}
+\toprule
+Pair & Sum of gains & Joint gain & Upper bound\\
+\midrule
+$\{1,2\}$ & $54+26=80$ & $227-155=72$ & 155\\
+$\{1,3\}$ & $54+14=68$ & $227-115=112$ & 115\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Exhaustive search over 28 pairs identifies $\{1,3\}$ as the unique optimum (Table~\ref{tab:pairs}). Once the analyzer retains branch 1, adding branch 3 reduces the bound by $173-115=58$, more than four times its individual gain of 14. Neither pair proves the assertion at the experimental threshold of 91. At a threshold of 120, the optimal pair succeeds and the pair chosen by Singleton fails.
+
+The proof of Theorem~\ref{thm:gain} moves the radius term $|c|\T r_n$ outside the maximization over sign histories. When the arms have different matrices, $r_n$ can depend on the history. Each history then contributes its own combination of center and radius. Averaging the two matrices loses this dependence, and measuring gains individually cannot capture the interaction either.
+
+\input{interactions}
+\input{related}
+\section{Limitations}
+Theorem~\ref{thm:gain} assumes independent choices, one linear map per step, and a single linear objective. The suffix extension still requires every suffix choice to be feasible from every incoming history. State-dependent guards could make the maximizing sign sequence infeasible. The model also omits loops, widening, and machine arithmetic. The cost analysis counts arithmetic operations without modeling integer bit growth.
+
+The exhaustive experiment uses synthetic two-dimensional programs with eight branches. The timing study varies length but keeps the dimension and budget fixed. The measured ratios depend on the Python implementation and the machine. Programs in the same triple share offsets. The observed rates describe these samples and cannot establish performance on production code. All thresholds used to count proofs derive from concrete maxima, so the study measures the ability to prove true assertions. It provides no estimate of defect detection rates.
+
+For example, suppose two independent offsets would contribute $s_1+s_2$ to a scalar query. If a guard instead forces $s_2=-s_1$, the concrete maximum drops from 2 to 0. Treating those signs as independent still gives a safe upper bound, but the direct formula for the concrete maximum no longer applies. Incorporating such guards would require modeling the feasible sign histories.
+
+\section{Conclusion}
+For independent affine choices with a shared linear part, the precision lost at each join can be computed from the suffix of the program. The $k$ largest losses identify an optimal set of decisions to retain. A single change to one branch can make the gain of retaining another branch depend on earlier choices. Even then, only the prefix through the last such change requires a search. On the modified programs this restriction removed 7,937 candidate evaluations while preserving every optimal bound. A remaining question is how to exploit structure inside the prefix when the last change occurs near the assertion.
+
+\paragraph{Artifact availability.}
+The accompanying artifact contains the code, inputs, original measurements, and manuscript sources.
+\par\noindent\repository
+\par Running \texttt{sh reproduce.sh} from the repository root checks all 45 baseline summaries, verifies the minimum budgets and prefix search, and repeats the timing measurements. The script reads the frozen inputs and keeps the original timing records separate from new measurements.
+
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\appendix
+\section{Proof counts by threshold}
+\label{app:counts}
+\begin{table}[h]
+\caption{Optimal hits and proof counts for P and S. The final three columns use $T=\lfloor\alpha M\rfloor$ for each multiplier $\alpha$. Each row covers 200 programs. Singleton and Exhaustive match Backward throughout.}
+\label{tab:counts}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}c@{\extracolsep{\fill}}clrrrr@{}}
+\toprule
+Family & $k$ & Method & Hits & $1.00$ & $1.10$ & $1.25$\\
+\midrule
+\input{counts}
+\end{tabular*}
+\end{table}
+\newpage
+\input{minima}
+\end{document}

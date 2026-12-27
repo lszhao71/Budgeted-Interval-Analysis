@@ -1,0 +1,22 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.207cm,y=0.207cm,font=\footnotesize]
+\foreach \p/\name/\val in {0/Join both/9,1/Retain first/3,2/Retain second/7}{
+\begin{scope}[xshift=\p*2.82cm]
+\ifnum\p=0 \filldraw[draw=loss,fill=loss!9](-5,-4) rectangle (5,4);\fi
+\ifnum\p=1 \filldraw[draw=gain,fill=gain!16](-5,2) rectangle(-3,4);
+\filldraw[draw=gain,fill=gain!16](3,-4)rectangle(5,-2);\fi
+\ifnum\p=2 \filldraw[draw=loss,fill=loss!9](-5,-2)rectangle(3,4);
+\filldraw[draw=loss,fill=loss!13,fill opacity=.6](-3,-4)rectangle(5,2);\fi
+\draw[slate,->](-5.5,0)--(5.65,0)node[right,inner sep=1pt]{$x$};
+\draw[slate,->](0,-4.6)--(0,4.9)node[above,inner sep=1pt]{$y$};
+\draw[ink,densely dashed](-1.6,4.6)--(5.5,-2.5);
+\foreach \pt in {(-5,4),(-3,2),(3,-2),(5,-4)} \fill[ink] \pt circle(1.2pt);
+\node[ink] at (0,-6.1){\name};
+\node[ink] at (0,-7.9){$U=\val$};
+\end{scope}}
+\end{tikzpicture}
+\caption{The same four reachable states (dots) enclosed by three different sets of interval boxes. Only the middle pair of boxes lies entirely on the safe side of $x+y=3$ (dashed line).}
+\Description{Joining both branches gives upper bound 9. Retaining the first gives 3. Retaining the second gives 7.}
+\label{fig:boxes}
+\end{figure}

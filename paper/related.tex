@@ -1,0 +1,9 @@
+\section{Related work}
+\paragraph{Numerical domains.}
+Abstract interpretation provides a framework for sound reasoning about sets of executions~\cite{cousot}. One response to the loss of correlation in a box is to change the abstract domain. The octagon domain can represent constraints of the form $\pm x\pm y\le c$~\cite{mine}. It can therefore express the inequality in Figure~\ref{fig:boxes} directly. Goubault et al. developed a join on zonotopes that preserves affine input/output relations~\cite{zono}. In our model the concrete final state is a signed sum of vectors $P_i d_i$. This representation explains why the exact maximum of one linear query is easy to compute. Our optimization question arises when an analyzer must continue to propagate boxes and can retain only a limited number of branch histories.
+
+\paragraph{Choosing which histories to retain.}
+Mauborgne and Rival formalized trace partitioning and studied how an analyzer can select and maintain partitions~\cite{esop,rival}. Our policies distinguish histories at a fixed set of binary branches and preserve them until the assertion. More general policies can merge histories earlier or distinguish loop iterations. The optimality result concerns only the restricted policies defined in Section~\ref{sec:model}.
+
+\paragraph{Selective precision and search.}
+Oh et al. used a preliminary analysis to estimate where extra sensitivity would help resolve a query~\cite{oh}. Babu et al. treated trace partitioning as an optimization problem and studied the costs of searching a large space of partitions~\cite{babu}. Our backward calculation provides exact scores under a shared sequence of linear maps. The suffix result identifies where those scores remain valid even if the earlier part of the program requires search.

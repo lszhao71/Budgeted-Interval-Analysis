@@ -1,0 +1,26 @@
+\section{Minimum budgets}
+\label{app:min}
+Section~\ref{sec:time} fixes the budget at two for timing. Here we ask how many decisions each assertion actually needs. For each P and S program we enumerated all $2^8$ subsets, including the empty set and the full set. For each cardinality we took the smallest upper bound and compared it with the prediction from the sorted gains. This check includes the smaller sets already evaluated in the main experiment.
+
+All 3,600 optimal bounds (400 programs at nine budgets) agreed with the prediction. For each of the three thresholds we then found the smallest cardinality at which the optimum sufficed. The minimum-budget formula matched all 1,200 results.
+
+\begin{table}[h]
+\caption{Minimum budgets by family. Each entry counts programs that need exactly the indicated number of decisions at $T=\lfloor\alpha M\rfloor$. Each row totals 200.}
+\label{tab:minima}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}cc@{\extracolsep{\fill}}rrrrrrrrr@{}}
+\toprule
+Set & $\alpha$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
+\midrule
+P & 1.00 & 1 & 7 & 34 & 58 & 51 & 35 & 12 & 2 & 0\\
+P & 1.10 & 11 & 35 & 56 & 46 & 38 & 9 & 4 & 1 & 0\\
+P & 1.25 & 45 & 52 & 53 & 33 & 14 & 1 & 2 & 0 & 0\\
+\midrule
+S & 1.00 & 0 & 1 & 12 & 14 & 37 & 32 & 34 & 53 & 17\\
+S & 1.10 & 3 & 11 & 21 & 31 & 34 & 35 & 30 & 26 & 9\\
+S & 1.25 & 17 & 21 & 31 & 35 & 34 & 22 & 27 & 12 & 1\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At $T=M$, the median budget was 3.5 in P and 6 in S. In S, 70 of 200 programs required at least seven decisions, compared with two in P. At 25\% slack the medians fell to two and three. The last row of Table~\ref{tab:minima} also explains the 69 proofs for S at $k=2$ in Table~\ref{tab:counts}. The 17 programs that require no split, 21 that require one, and 31 that require two all fit that budget.
